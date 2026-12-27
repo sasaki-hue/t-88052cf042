@@ -259,7 +259,7 @@ function evaluate(pt, kake, nf, band, g, src, gap, sa, nfq, opt) {   // opt = { 
   const cashBy = [cost].concat(c.slice(10).map(x => Math.max(x + dC + P.GAP.cj * (dGap + dInfo + dZ + dE), 0)));
   const c0 = C[pre + kb + '0'] || c, tyNon = c0[3] + (SA2 ? SA2.tynon[si] : 0) + (kkOn ? K.ty[kake] : 0);  // TY は着席G で分けない(着席 0G のマスの値)
   let rel = 0;
-  const seen = opt && opt.leak != null && opt.leak >= 0;   // 漏れ示唆を見た(2026-12-26): CZ スルー回数・駆け抜けによらず、1 つ前の喰pt までは満タンでなかった
+  const seen = opt && opt.leak != null && opt.leak >= 0 && !opt.back;   // opt.back = 示唆は前回の RUSH より前の獲得契機のもの(0 スルー・駆け抜けでない)。その RUSH で解放しなかった = いまの喰pt では満タンでないので、数え始めは変えず倍率だけ掛ける   // 漏れ示唆を見た(2026-12-26): CZ スルー回数・駆け抜けによらず、1 つ前の喰pt までは満タンでなかった
   if (pt >= 0) { const q = seen ? pt - 1 : pt - (nfq == null ? nf : nfq) - kake; if (q < 0) return { bad: true }; for (let i = 0; i < 6; i++) rel += m[i] * prel(src, q, pt, i); }
   const rel0 = rel;
   // 漏れ示唆: 解放の見込み(オッズ)に、示唆ごとの倍率(アプリ実測)を掛ける。喰pt 6 以下は見込み 0 なので、アプリの 7 以下の実測(約 1%)から始める
@@ -420,9 +420,9 @@ function renderCore() {
   $('zoneFld').hidden = !showZ;
   const zopt0 = showZ && zs.value ? { zone: zs.value } : undefined;
   setOpts($('prev'), 'p3', '<option value="1">中漏れ以上を除外</option><option value="2">大漏れ以上を除外</option><option value="0" selected>平均状態</option>');
-  const prevOn = !TAB && +$('nf').value >= 1 && !isCut && $('pt').value !== '-1';   // 前任者の考慮(2026-12-27 sasaki): 座る時、1 回前の獲得契機(直前の CZ スルー)の示唆で 3 通り。喰pt 6 以下と切断後は効かないので出さない
+  const prevOn = !TAB && $('nf').value !== '' && !isCut && $('pt').value !== '-1';   // 2026-12-27: 0 スルーでも有効(駆け抜けならその駆け抜け、駆け抜けでなければ前回の RUSH より前の獲得契機)   // 前任者の考慮(2026-12-27 sasaki): 座る時、1 回前の獲得契機(直前の CZ スルー)の示唆で 3 通り。喰pt 6 以下と切断後は効かないので出さない
   $('prevFld').hidden = !prevOn;
-  const prevS = prevOn && $('prev').value !== '0' ? +$('prev').value : 0, ekOn = !TAB && (kv === '0' || kv === '1'), zopt1 = prevS ? Object.assign({ leak: prevS === 1 ? 0 : 4 }, zopt0) : zopt0, zopt = zopt1;   // 前任者が中漏れ以上を見ていない = 直前のスルーの示唆が小
+  const prevS = prevOn && $('prev').value !== '0' ? +$('prev').value : 0, ekOn = !TAB && (kv === '0' || kv === '1'), zopt1 = prevS ? Object.assign({ leak: prevS === 1 ? 0 : 4 }, +$('nf').value === 0 && kv === '0' ? { back: true } : {}, zopt0) : zopt0, zopt = zopt1;   // 前任者が中漏れ以上を見ていない = 直前のスルーの示唆が小
   if (absorbed) {   // 吸収なし = すでに満タン。次の RUSH で解放が確定
     $('out').hidden = false; $('path').textContent = '漏れ示唆 ' + $('leak').selectedOptions[0].textContent; $('outTitle').textContent = '3. 続行した場合の値'; $('tEV').innerHTML = '';
     $('kpi').hidden = false; $('kpi').innerHTML = '<div><span class="v plus">解放が確定</span><span class="k">次の RUSH での解放の見込み</span></div>';
@@ -590,7 +590,7 @@ $('how').innerHTML = `
 
 ・1 スルーの「CZ 当選G(液晶G)」: スルーした CZ が当たった時の液晶G が 350G 未満か以上か。アプリの記録(設定 1、1 スルー直後 1,086 件)で、液晶 350G 以上だと次の CZ までの実G が長い(同じ実G の帯の中で 約 ${P.GAP1.D}G。件数が少なく幅がある)。液晶 350G 以上の割合は、実G の当選G が 0〜199G で 2〜3%、200G 台で 24%、300G 台で 77%、400G 以上は 100%。2 スルー以上の「前回の CZ 当選G」は、ホールの履歴の実G での区分のまま。<br>
 ・アプリの記録から使う数値(液晶G、エンドカード、漏れ示唆、1 スルーの CZ 当選G)は、すべて設定 1 の記録だけを使う(2026-12-27 から。前は設定 1・2 の合算)。<br>
-・「前任者が見た漏れ示唆」(座る時、1 スルー以上・喰ポイント 7 以上): 1 回前の獲得契機(直前の CZ スルー)で前任者が見た示唆を 3 通りで選ぶ。平均状態 = 分からないものとして、ホールの履歴の平均。中漏れ以上を除外 = 示唆が小だった(中漏れ・大漏れ・吸収なしではなかった)。大漏れ以上を除外 = 示唆が小か中だった(大漏れ・吸収なしではなかった)。どちらも、1 つ前の喰ポイントまでは満タンでなかったとして、継続判断と同じ示唆の倍率(アプリの記録)を掛ける。<br>
+・「前任者が見た漏れ示唆」(座る時、喰ポイント 7 以上): 1 回前の獲得契機で前任者が見た示唆を 3 通りで選ぶ。1 回前の獲得契機 = 1 スルー以上なら直前の CZ スルー、0 スルーで前回の RUSH が駆け抜けならその駆け抜け、0 スルーで駆け抜けでないなら前回の RUSH より前の最後の獲得契機(その RUSH で解放しなかったので、いまの喰ポイントでは満タンでない前提で、示唆の倍率だけを掛ける)。示唆の倍率は CZ スルー時の記録から出したもので、駆け抜け時の示唆にも同じ倍率を使っている。平均状態 = 分からないものとして、ホールの履歴の平均。中漏れ以上を除外 = 示唆が小だった(中漏れ・大漏れ・吸収なしではなかった)。大漏れ以上を除外 = 示唆が小か中だった(大漏れ・吸収なしではなかった)。どちらも、1 つ前の喰ポイントまでは満タンでなかったとして、継続判断と同じ示唆の倍率(アプリの記録)を掛ける。<br>
 ・通常の表(座る時)の値では、スルー後に出る示唆の割合を、吸収なし(スルーより前に満タンになっていた割合、履歴から)と、小・中・大(アプリの記録の出方)に分けて織り込んでいる。<br>
 ・エンドカードと漏れ示唆は互いに無関係に出るものとして扱っている。持ちメダルを使う場合の現金で買う枚数は、スルー後も持ちメダルが残っている前提の近似。<br>
 ・含まないもの: 朝イチに CZ をスルーした後の台、上記以外の液晶の示唆(招待状など)、設定差。`;
