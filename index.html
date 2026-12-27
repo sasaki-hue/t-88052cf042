@@ -444,7 +444,7 @@ function renderCore() {
     const PPk = makePP(kake, sa, th), E = P.EK[kake + '_' + Math.min(nf, 3)], rgv = -1;   // 実G は聞かない: その液晶G の台の平均の実G のマスを使う
     const one = (g, L) => { const o = Object.assign({ ekL: L }, zopt || {}), r0 = evaluate(pt, kake, nf, band, g, 'hall', gap, sa, undefined, o); if (!r0) return null; if (r0.bad) return 'bad';
       const r = PPk.seat(pt, nf, band, g, gap, o); if (!r) return null; const b = toYen(r.ev, r.bet, r.cash); return { ev: b.evYen, roi: b.roi, rel: r.f.rel }; };
-    let t3 = '<thead><tr><th>液晶G</th><th>次の CZ まで</th><th>解放の見込み</th><th>期待値</th><th>出玉率</th></tr></thead><tbody>', rows3 = 0, bad3 = false, top = null; const EK_TOP = 450;   // 液晶 450G 以上は、どの条件でも出玉率 108% 以上(inspect_ghoul_ekisho_floor.js)なので、表は 450G まで
+    let t3 = '<thead><tr><th>液晶G</th><th>次の CZ まで</th><th>期待値</th><th>出玉率</th></tr></thead><tbody>', rows3 = 0, bad3 = false, top = null; const EK_TOP = 450;   // 液晶 450G 以上は、どの条件でも出玉率 108% 以上(inspect_ghoul_ekisho_floor.js)なので、表は 450G まで
     for (let L = rgv < 0 ? 0 : rgv; L <= EK_TOP; L += 10) {
       const i = L / 10; if (E.Dn[i] == null) continue;
       let v;
@@ -452,7 +452,7 @@ function renderCore() {
       else { const gm = Math.min(E.Gn[i], L), g0 = Math.floor(gm / 50) * 50, a = one(g0, L), b = one(g0 + 50, L), w = (gm - g0) / 50;
         v = a === 'bad' || !a ? a : (!b || b === 'bad') ? a : { ev: a.ev + (b.ev - a.ev) * w, roi: a.roi + (b.roi - a.roi) * w, rel: a.rel + (b.rel - a.rel) * w }; }
       if (v === 'bad') { bad3 = true; break; } if (!v) continue;
-      t3 += `<tr><td class="lab">${L}</td><td>${E.Dn[i].toFixed(0)}G</td><td>${pc(v.rel)}</td><td class="${cl(v.ev)}">${fmtY(v.ev)}</td><td class="${cl(v.ev)}">${pc(v.roi)}</td></tr>`; rows3++;
+      t3 += `<tr><td class="lab">${L}</td><td>${E.Dn[i].toFixed(0)}G</td><td class="${cl(v.ev)}">${fmtY(v.ev)}</td><td class="${cl(v.ev)}">${pc(v.roi)}</td></tr>`; rows3++;
     }
     $('tEV').innerHTML = rows3 && !bad3 ? t3 + '</tbody>' : '';
     $('ninfo').textContent = bad3 ? 'この組み合わせはありません(喰ポイントが、前回の RUSH 後に増えた回数より少なくなっています)。'
@@ -461,19 +461,19 @@ function renderCore() {
   }
   if (ppOK) {
     const PPk = makePP(kake, sa, th);
-    let t2 = '<thead><tr><th>着席G</th><th>サンプル数</th><th>解放の見込み</th><th>打ち切りの出玉率</th><th>期待値</th><th>出玉率</th><th>次のスルーでやめる割合</th></tr></thead><tbody>', rows2 = 0, bad2 = false;
+    let t2 = '<thead><tr><th>着席G</th><th>サンプル数</th><th>打ち切りの出玉率</th><th>期待値</th><th>出玉率</th><th>次のスルーでやめる割合</th></tr></thead><tbody>', rows2 = 0, bad2 = false;
     for (let g = 0; g <= 650; g += 50) {
       const r0 = evaluate(pt, kake, nf, band, g, 'hall', gap, sa, undefined, zopt);
       if (!r0) continue; if (r0.bad) { bad2 = true; break; }
       const r = PPk.seat(pt, nf, band, g, gap, zopt), a = toYen(r.f.ev, r.f.bet, r.f.cashBy), b = toYen(r.ev, r.bet, r.cash);
-      t2 += `<tr><td class="lab">${g}</td><td>${r.f.n.toLocaleString()}</td><td>${pc(r.f.rel)}</td><td class="${cl(a.evYen)}">${pc(a.roi)}</td><td class="${cl(b.evYen)}">${fmtY(b.evYen)}</td><td class="${cl(b.evYen)}">${pc(b.roi)}</td><td>${(r.quit * 100).toFixed(0)}%</td></tr>`; rows2++;
+      t2 += `<tr><td class="lab">${g}</td><td>${r.f.n.toLocaleString()}</td><td class="${cl(a.evYen)}">${pc(a.roi)}</td><td class="${cl(b.evYen)}">${fmtY(b.evYen)}</td><td class="${cl(b.evYen)}">${pc(b.roi)}</td><td>${(r.quit * 100).toFixed(0)}%</td></tr>`; rows2++;
     }
     $('tEV').innerHTML = rows2 && !bad2 ? t2 + '</tbody>' : '';
     $('ninfo').textContent = bad2 ? 'この組み合わせはありません(喰ポイントが、前回の RUSH 後に増えた回数より少なくなっています)。'
       : rows2 ? '着席G = 最後の信号(CZ または RUSH)からの実G(データカウンターの G 数)。' + `期待値は円。次の信号までは必ず打ち、CZ をスルーしたら「継続判断」のタブの判定(出玉率 ${pc(th)} 以上で続行)に従う前提の値。「次のスルーでやめる割合」が高い所は、スルー後の判定とセットで使う。` : `この条件はサンプルが ${P.NMIN} 件未満のため、表示できません(起こりにくい組み合わせです)。`;
     return;
   }
-  let t = '<thead><tr><th>着席G</th><th>サンプル数</th><th>初当り確率</th><th>解放の見込み</th><th>RUSH_TY</th><th>期待値</th><th>出玉率</th></tr></thead><tbody>', rows = 0, bad = false;
+  let t = '<thead><tr><th>着席G</th><th>サンプル数</th><th>初当り確率</th><th>RUSH_TY</th><th>期待値</th><th>出玉率</th></tr></thead><tbody>', rows = 0, bad = false;
   for (let g = 0; g <= 650; g += 50) {
     const r = evaluate(pt, kake, nf, band, g, src, gap, sa, undefined, zopt);
     if (!r) continue;
@@ -482,7 +482,7 @@ function renderCore() {
     const evYen = r.ev * y.vOut - (y.cIn - y.vOut) * cash;
     const inYen = cash * y.cIn + (r.bet - cash) * y.vOut;
     const roi = 1 + evYen / inYen, cls = evYen >= 0 ? 'plus' : 'minus';
-    t += `<tr><td class="lab">${g}</td><td>${r.n.toLocaleString()}</td><td>1/${r.g.toFixed(0)}</td><td>${(r.rel * 100).toFixed(1)}%</td><td>${r.ty.toFixed(0)}</td><td class="${cls}">${evYen >= 0 ? '+' : ''}${Math.round(evYen).toLocaleString()}</td><td class="${cls}">${(roi * 100).toFixed(1)}%</td></tr>`;
+    t += `<tr><td class="lab">${g}</td><td>${r.n.toLocaleString()}</td><td>1/${r.g.toFixed(0)}</td><td>${r.ty.toFixed(0)}</td><td class="${cls}">${evYen >= 0 ? '+' : ''}${Math.round(evYen).toLocaleString()}</td><td class="${cls}">${(roi * 100).toFixed(1)}%</td></tr>`;
     rows++;
   }
   $('tEV').innerHTML = rows && !bad ? t + '</tbody>' : '';
@@ -537,7 +537,7 @@ function renderThrough(pts, nf, bands, gap, sa, th, toYen, fmtY, pc, cl, zopt) {
   // 1 つ目の表: RUSH 間 G 数ごと(選んだ喰ポイント・示唆・カードで、100G 刻みの全部。選んだ区分の行に色)
   {
     const cap = 'caption-side:top;text-align:left;font-weight:700;padding:10px 0 4px';
-    let t = `<caption style="${cap}">RUSH 間 G 数ごと</caption><thead><tr><th>RUSH 間 G 数</th><th>出玉率</th><th>期待値</th><th>解放の見込み</th></tr></thead><tbody>`, n = 0;
+    let t = `<caption style="${cap}">RUSH 間 G 数ごと</caption><thead><tr><th>RUSH 間 G 数</th><th>出玉率</th><th>期待値</th></tr></thead><tbody>`, n = 0;
     for (const b of BS_ALL) {
       const zk = [];   // 1 スルーもゾーンで分けず、100G ごとの行にそろえる(2026-12-26)
       const zs2 = zk.length ? zk.filter(z => z !== '外').sort((x, y) => x - y).concat(zk.includes('外') ? ['外'] : []) : [undefined];
@@ -546,7 +546,7 @@ function renderThrough(pts, nf, bands, gap, sa, th, toYen, fmtY, pc, cl, zopt) {
         const x = a.length > 1 ? verdict(a) : tri(a[0].v.roi), ys = a.map(q => toYen(q.v.ev, q.v.bet, q.v.cash).evYen);
         const two = z && z !== '外' && Object.keys(P.ZONE.ZN).filter(k => k.split('_')[1] === z).length > 1, zl = z && z !== '外' ? (two ? Math.max(P.ZONE.ZR[z][0], b * 100) : P.ZONE.ZR[z][0]) : 0, zh = z && z !== '外' ? (two ? Math.min(P.ZONE.ZR[z][1], b * 100 + 99) : P.ZONE.ZR[z][1]) : 0;   // ゾーンが 2 つの G 台にまたがる時は、その G 台の中の範囲で書く
         const lab = z === undefined ? `${b * 100}G 台` : z === '外' ? `${b * 100}G 台の他` : P.ZONE.ZR[z][1] > 9000 ? `${zl}G 以上` : `${zl}〜${zh}G`;
-        t += `<tr><td class="lab">${lab}</td><td class="${cl(Math.min(...ys))}">${rng(a.map(q => q.v.roi), pc)}</td><td class="${cl(Math.min(...ys))}">${rng(ys, fmtY)}</td><td>${rng(a.map(q => q.v.f.rel), pc)}</td></tr>`;
+        t += `<tr><td class="lab">${lab}</td><td class="${cl(Math.min(...ys))}">${rng(a.map(q => q.v.roi), pc)}</td><td class="${cl(Math.min(...ys))}">${rng(ys, fmtY)}</td></tr>`;
       }
     }
     $('tEV').innerHTML = n > 1 ? t + '</tbody>' : '';
