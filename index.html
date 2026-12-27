@@ -346,7 +346,7 @@ const adGaps = nf => nf >= 2 ? [0, 1] : [null];
 // その示唆なら、CZ スルー回数・喰ポイント・RUSH 間 G 数によらず続行か(やめの状態が 1 つも無い)。示唆ごとに 1 回だけ数える
 const adAlwaysMemo = {};
 function adAlways(leak) { if (!(leak in adAlwaysMemo)) adAlwaysMemo[leak] = [1, 2, 3].every(nf => PTS_ALL.every(pt => BS_ALL.every(b => adGaps(nf).every(g => adTri(leak, pt, nf, b, g) !== 0)))); return adAlwaysMemo[leak]; }
-let ABS = false;
+let ABS = false, PREV_GREY = false;
 const adSigPt = (kake, pt, nf) => BS_ALL.flatMap(b => adGaps(nf).map(g => adTri(kake, pt, nf, b, g)));
 const adSigBand = (kake, pts, nf, b) => adGaps(nf).map(g => pts.map(pt => adTri(kake, pt, nf, b, g)).reduce(adPick, undefined));
 function adPtLabel(v, n) { const a = v[0], z = v[v.length - 1]; if (n === 1) return 'どれでも同じ'; if (a < 0) return z < 0 ? '6 以下' : z + ' 以下'; if (z === 15) return a === 15 ? '15 以上' : a + ' 以上'; return a === z ? '' + a : v.length === 2 ? a + '・' + z : a + '〜' + z; }
@@ -421,7 +421,8 @@ function renderCore() {
   const zopt0 = showZ && zs.value ? { zone: zs.value } : undefined;
   setOpts($('prev'), 'p3', '<option value="1">中漏れ以上を除外</option><option value="2">大漏れ以上を除外</option><option value="0" selected>平均状態</option>');
   const prevOn = !TAB && $('nf').value !== '' && !isCut && $('pt').value !== '-1';   // 2026-12-27: 0 スルーでも有効(駆け抜けならその駆け抜け、駆け抜けでなければ前回の RUSH より前の獲得契機)   // 前任者の考慮(2026-12-27 sasaki): 座る時、1 回前の獲得契機(直前の CZ スルー)の示唆で 3 通り。喰pt 6 以下と切断後は効かないので出さない
-  $('prevFld').hidden = !prevOn;
+  PREV_GREY = !TAB && $('nf').value !== '' && !isCut && $('pt').value === '-1';   // 喰pt 6 以下: 効かないが、欄はグレーで見せる(2026-12-27 sasaki)
+  $('prevFld').hidden = !(prevOn || PREV_GREY);
   const prevS = prevOn && $('prev').value !== '0' ? +$('prev').value : 0, ekOn = !TAB && (kv === '0' || kv === '1'), zopt1 = prevS ? Object.assign({ leak: prevS === 1 ? 0 : 4 }, +$('nf').value === 0 && kv === '0' ? { back: true } : {}, zopt0) : zopt0, zopt = zopt1;   // 前任者が中漏れ以上を見ていない = 直前のスルーの示唆が小
   if (absorbed) {   // 吸収なし = すでに満タン。次の RUSH で解放が確定
     $('out').hidden = false; $('path').textContent = '漏れ示唆 ' + $('leak').selectedOptions[0].textContent; $('outTitle').textContent = '3. 続行した場合の値'; $('tEV').innerHTML = '';
@@ -507,16 +508,17 @@ function decorate() {
   // いまの選択では効かない項目は出さない(2026-12-26。前はグレーで残していた)
   const fld = id => $(id).parentElement, nf = $('nf').value === '' ? -1 : +$('nf').value;
   const off = {
-    leak: !TAB, card: !TAB || ABS, kake: !!TAB, prev: $('prevFld').hidden,
+    leak: !TAB, card: !TAB || ABS, kake: !!TAB, prev: $('prevFld').hidden || PREV_GREY,
     nf: $('nf').disabled, pt: $('pt').disabled,
     base: $('baseFld').hidden || $('base').disabled, gap: $('gapFld').hidden, zone: $('zoneFld').hidden,
   };
   // 継続判断: 前回の CZ 当選G のうち、選んだ RUSH 間 G 数ではデータが無い選択肢(起こりにくい組み合わせ)は選べなくする
   { const lk = $('leak').value, pv = $('pt').value, bv = $('base').value, ok = false && lk !== '' && lk !== '3' && pv !== '' && bv !== '';
     for (const o of $('gap').options) if (o.value === '0' || o.value === '1') o.disabled = !!ok && !pv.split(',').some(pt => bv.split(',').some(b => adTri(+lk, +pt, nf, +b, +o.value) !== undefined)); }
-  const keep = { base: !$('baseFld').hidden && !ABS, nf: !ABS, pt: !ABS };   // 値が決まっていて選べないだけの項目(どこでも同じ・朝イチの 0 スルーなど)は、その値を見せる
+  const keep = { base: !$('baseFld').hidden && !ABS, nf: !ABS, pt: !ABS, prev: PREV_GREY };
+  if (PREV_GREY) $('prev').value = '0';   // 値が決まっていて選べないだけの項目(どこでも同じ・朝イチの 0 スルーなど)は、その値を見せる
   const gone = { kake: !!TAB, prev: !!TAB, base: !!TAB, zone: !!TAB };   // 継続判断でそもそも使わない項目は、グレーではなく出さない
-  for (const id in off) { const sel = $(id), f = fld(id); f.hidden = !!off[id]; f.classList.toggle('off', off[id]); sel.disabled = off[id]; sel.dataset.off = off[id] ? '1' : '';
+  for (const id in off) { const sel = $(id), f = fld(id); f.hidden = !!off[id] && !(id === 'prev' && PREV_GREY); f.classList.toggle('off', off[id]); sel.disabled = off[id]; sel.dataset.off = off[id] ? '1' : '';
     if (off[id] && !keep[id]) { sel.dataset.prevv = sel.value; const d = document.createElement('option'); d.value = '__off'; d.textContent = '—'; sel.appendChild(d); sel.value = '__off'; } }
 }
 // CZ をスルーした時: 見えた情報込みで、続行した場合の値と判定。喰ポイントと RUSH 間 G 数はまとめた区分で選ぶので、中のマス全部を出して幅で示す
